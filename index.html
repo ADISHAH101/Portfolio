@@ -20,19 +20,34 @@
             --font-mono: 'JetBrains Mono', monospace;
         }
 
-        /* CUSTOM CURSOR */
+        /* CUSTOM CURSOR STYLES */
         body { cursor: none; }
         input, button, a, textarea { cursor: none; }
 
         .pixel-cursor {
-            width: 12px; height: 12px;
+            width: 12px;
+            height: 12px;
             background-color: var(--accent-green);
             position: fixed;
-            top: 0; left: 0;
+            top: 0;
+            left: 0;
             pointer-events: none;
             z-index: 9999;
             mix-blend-mode: exclusion;
-            transition: transform 0.1s ease-out;
+            will-change: transform;
+            border-radius: 2px;
+            opacity: 0; /* Hidden until first movement */
+            transition: width 0.2s ease, 
+                        height 0.2s ease, 
+                        border-radius 0.2s ease,
+                        opacity 0.2s ease;
+        }
+
+        .pixel-cursor.hovered {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background-color: #ffffff;
         }
 
         /* BACKGROUND GRID */
@@ -342,7 +357,7 @@
                     <p class="hero-subtitle mono">Quant Finance | Econ Data Analyst | Mumbai</p>
                     
                     <p class="hero-bio">
-                        I analyze complex financial ecosystems and build data-driven strategies. Lately, I've been focused on quantitative finance, AI integration in equity research, and macroeconomic sector rotation models.
+                        I analyze complex financial ecosystems and build data-driven strategies. Lately, I've been focused on quantitative finance, stochastic volatility modeling, and macroeconomic sector rotation models.
                     </p>
                     <p class="hero-bio">
                         Currently a third-year BSc Economics student. I approach markets with the same discipline required to train for an Ironman—systematic, resilient, and data-backed.
@@ -399,10 +414,14 @@
                     <div class="project-index mono">[02]</div>
                     <div>
                         <div class="project-header">
-                            <h3 class="project-name">AI Equity Research Assistant</h3>
+                            <h3 class="project-name">
+                                <a href="https://github.com/ADISHAH101/Jump-Model-implication-in-Indian-Markets" target="_blank" rel="noopener noreferrer" style="text-decoration: underline; text-underline-offset: 4px;">
+                                    Jump Model Implication in Indian Markets ↗
+                                </a>
+                            </h3>
                         </div>
-                        <div class="project-meta mono">LLMs · Data Extraction · Valuation Models</div>
-                        <p class="project-desc">Designed an application automating equity research by extracting financial data, calculating valuation ratios, summarizing annual reports/earnings calls, and generating professional investment reports using Large Language Models.</p>
+                        <div class="project-meta mono">Python · Quantitative Finance · Stochastic Modeling</div>
+                        <p class="project-desc">Implemented Merton's Jump-Diffusion Model on Indian stock market indices to capture discrete price jumps, fat-tailed return distributions, and sudden volatility regime changes in equity returns.</p>
                     </div>
                 </div>
 
@@ -410,7 +429,11 @@
                     <div class="project-index mono">[03]</div>
                     <div>
                         <div class="project-header">
-                            <h3 class="project-name">Quarter Results Strategy</h3>
+                            <h3 class="project-name">
+                                <a href="https://github.com/ADISHAH101/Quarter-Results-Strategy" target="_blank" rel="noopener noreferrer" style="text-decoration: underline; text-underline-offset: 4px;">
+                                    Quarter Results Strategy ↗
+                                </a>
+                            </h3>
                         </div>
                         <div class="project-meta mono">Event-Driven Algo · Statistical Analysis</div>
                         <p class="project-desc">Built an algorithm predicting short-term stock price movements based on quarterly earnings data (EPS surprise, revenue growth, margins). Backtested across multiple earnings seasons evaluating Sharpe Ratio and CAGR.</p>
@@ -432,7 +455,11 @@
                     <div class="project-index mono">[05]</div>
                     <div>
                         <div class="project-header">
-                            <h3 class="project-name">Institutional Equity Research</h3>
+                            <h3 class="project-name">
+                                <a href="https://drive.google.com/drive/folders/1ZGgF_SRrGEQ4Oz6PQPLLdB8cO41ZIDAq" target="_blank" rel="noopener noreferrer" style="text-decoration: underline; text-underline-offset: 4px;">
+                                    Institutional Equity Research ↗
+                                </a>
+                            </h3>
                         </div>
                         <div class="project-meta mono">Buy-Side Framework · Valuation Models · Macro Outlook</div>
                         <p class="project-desc">Authored three comprehensive equity research reports on publicly listed companies, covering industry analysis, macroeconomic outlook, competitive positioning, financial statement analysis, valuation, key risks, growth catalysts, and investment recommendations.</p>
@@ -641,13 +668,57 @@
         window.addEventListener('load', navigate);
 
 
-        // --- 2. CUSTOM PIXEL CURSOR LOGIC ---
+        // --- 2. SMOOTH NO-GLITCH CURSOR LOGIC ---
         const cursor = document.getElementById('cursor');
+        let mouseX = 0, mouseY = 0;
+        let cursorX = 0, cursorY = 0;
+        let isMouseDown = false;
+        let isInitialized = false;
+
         document.addEventListener('mousemove', (e) => {
-            cursor.style.transform = `translate(${e.clientX}px, ${e.clientY}px)`;
+            mouseX = e.clientX;
+            mouseY = e.clientY;
+
+            // Instantly jump to mouse position on first move to prevent offscreen start glitch
+            if (!isInitialized) {
+                cursorX = mouseX;
+                cursorY = mouseY;
+                cursor.style.opacity = '1';
+                isInitialized = true;
+            }
         });
-        document.addEventListener('mousedown', () => cursor.style.transform += ' scale(0.7)');
-        document.addEventListener('mouseup', () => cursor.style.transform = cursor.style.transform.replace(' scale(0.7)', ''));
+
+        // Event delegation for smooth hover triggers
+        document.addEventListener('mouseover', (e) => {
+            if (e.target.closest('a, button, input, textarea, .project-card, .btn-primary, .btn-secondary')) {
+                cursor.classList.add('hovered');
+            }
+        });
+
+        document.addEventListener('mouseout', (e) => {
+            if (e.target.closest('a, button, input, textarea, .project-card, .btn-primary, .btn-secondary')) {
+                cursor.classList.remove('hovered');
+            }
+        });
+
+        document.addEventListener('mousedown', () => { isMouseDown = true; });
+        document.addEventListener('mouseup', () => { isMouseDown = false; });
+
+        // Smooth Linear Interpolation Render Loop
+        function renderCursor() {
+            if (isInitialized) {
+                // Smooth tracking speed (0.25 = responsive & smooth)
+                cursorX += (mouseX - cursorX) * 0.25;
+                cursorY += (mouseY - cursorY) * 0.25;
+
+                const scale = isMouseDown ? 0.75 : 1;
+                
+                // Centered transform matrix prevents coordinate jumps when expanding
+                cursor.style.transform = `translate3d(${cursorX}px, ${cursorY}px, 0) translate(-50%, -50%) scale(${scale})`;
+            }
+            requestAnimationFrame(renderCursor);
+        }
+        requestAnimationFrame(renderCursor);
 
 
         // --- 3. SMART TERMINAL LOGIC (LIGHT AI / REGEX NLP) ---
@@ -703,8 +774,8 @@
             const text = input.toLowerCase();
 
             // Match Projects & Work
-            if (/(project|macro|alpha|work|portfolio|strategy)/.test(text)) {
-                return "My featured project is MacroAlpha, a Python-based quantitative trading strategy. Type 'cd ~/projects' or click the link above to see them all.";
+            if (/(project|macro|alpha|jump|model|quarter|equity|work|portfolio|strategy)/.test(text)) {
+                return "Featured projects include MacroAlpha, Jump Model Implementation, Quarter Results Strategy, and Institutional Equity Research. Type 'cd ~/projects' or click the link above to view them!";
             }
             // Match Internships & Experience
             if (/(intern|experience|job|role|firodia|mahila|volunteer)/.test(text)) {
@@ -728,7 +799,7 @@
             }
             // Match "About Me"
             if (/(about|yourself|who are you|background|bio)/.test(text)) {
-                return "I'm Adi, a Quant Finance and Econ Data Analyst based in Mumbai. I specialize in macroeconomic models, AI integration in equity research, and data-driven trading strategies.";
+                return "I'm Adi, a Quant Finance and Econ Data Analyst based in Mumbai. I specialize in macroeconomic models, stochastic market jump modeling, and quantitative trading strategies.";
             }
             // System Commands
             if (/(clear|ls|cd)/.test(text)) {
